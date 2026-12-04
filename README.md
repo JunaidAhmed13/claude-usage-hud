@@ -1,12 +1,12 @@
 # claude-usage-hud
 
-A small transparent counter for your Claude plan limits, shown the way games show FPS. It sits in the title bar of the Claude desktop app, just left of the window buttons, and shows your current 5-hour session use and how long until it resets.
+A small always-on-top counter for your Claude plan limits, like an FPS counter or a picture-in-picture window. Put it anywhere on screen and it shows how much of your 5-hour session you've used, when it resets, and your weekly use.
 
 ![The overlay in three states](docs/states.png)
 
 - The ring and the big number show how much of the 5-hour session you've used. Green under 60%, yellow under 85%, red after that.
 - "Resets in 1h 20m" counts down to the next session. In the last minute it switches to seconds and turns red.
-- "Week" on the right is your weekly limit. You can hide it.
+- "Week" on the right is your weekly limit.
 
 ## Where the numbers come from
 
@@ -30,9 +30,9 @@ pip install -r requirements.txt
 pythonw claude_usage_hud.pyw
 ```
 
-Or double-click `start.bat`. A ring icon shows up in the tray, and the pill appears on the Claude window.
+Or double-click `start.bat`. A ring icon shows up in the tray, and the pill appears near the top right of your screen.
 
-To close it, right-click the tray icon (or the pill) and pick **Quit**, or double-click `stop.bat`. `Ctrl+Alt+H` only hides it; Quit stops it.
+To close it, right-click the tray icon (or the pill) and pick **Quit**, or double-click `stop.bat`.
 
 It uses about 35 MB of its own memory and close to no CPU.
 
@@ -40,30 +40,13 @@ To have it start when you log in, right-click the tray icon and tick **Start wit
 
 ## Using it
 
-| Do this | To |
-|---|---|
-| Drag the pill | Move it. While docked, the spot is saved relative to the Claude window, so it follows the window around. |
-| Ctrl + scroll | Change opacity (50% to 100%) |
-| Ctrl + Shift + scroll | Change size (80% to 200%) |
-| Double-click | Refresh now |
-| Hover | See exact percentages and reset times |
-| Right-click, or the tray icon | All the settings below |
-| `Ctrl+Alt+L` | Lock it. Clicks pass straight through to the app underneath. |
-| `Ctrl+Alt+W` | Show or hide the weekly number |
-| `Ctrl+Alt+H` | Hide or show the whole thing |
+Drag the middle of the pill to move it. Drag any corner to make it bigger or smaller; the opposite corner stays where it is. Size goes from 80% to 180%. Position and size are saved, and the pill never moves on its own.
 
-When locked, the pill ignores the mouse, so unlock it from the tray or with the hotkey.
+Hover over it for exact percentages and reset times. Double-click to refresh. Right-click it (or the tray icon) for **Refresh now**, **Reset position and size**, **Start with Windows** and **Quit**.
 
-Menu options:
+If the numbers can't be refreshed for a while (offline, or the server asked it to slow down), a small yellow dot appears in the corner. The last numbers stay on screen and the countdown keeps running.
 
-- **Dock to Claude window.** On by default. Turn it off to park the pill anywhere on screen, like a normal FPS counter.
-- **Only while Claude is focused.** Hides the pill when you switch to another app.
-- **Size, Opacity, Refresh every.** Choose from presets. Scrolling gives finer steps.
-- **Reset position.** Puts it back next to the window buttons.
-
-In dock mode the pill hides when Claude is minimised or when another window is on top of that spot.
-
-Settings live in `%APPDATA%\ClaudeUsageHUD\settings.json`. If the file is damaged or holds odd values, they're clamped or replaced with defaults. The app won't crash over it.
+Settings live in `%APPDATA%\ClaudeUsageHUD\settings.json`. If the file is damaged or holds odd values, they're clamped or replaced with defaults.
 
 ## Tests
 
@@ -71,7 +54,7 @@ Settings live in `%APPDATA%\ClaudeUsageHUD\settings.json`. If the file is damage
 python -m unittest -v
 ```
 
-There are 32 tests. They cover parsing (missing fields, nulls, NaN, strings where numbers should be), countdown formatting at every boundary, colour thresholds, settings validation, and the credentials file. They also drive the real window: wheel limits, click-through lock, hotkeys, rate-limit backoff, a damaged cache, and dragging while docked. The UI tests need a Windows desktop session.
+There are 35 tests. They cover parsing (missing fields, nulls, NaN, strings where numbers should be), countdown formatting at every boundary, colour thresholds, settings validation, and the credentials file. They also drive the real window: moving, resizing from each corner, the size limits, staying on screen, staying put while data updates, rate-limit backoff, and a damaged cache. The UI tests need a Windows desktop session.
 
 ## Layout
 
@@ -79,8 +62,8 @@ There are 32 tests. They cover parsing (missing fields, nulls, NaN, strings wher
 claude_usage_hud.pyw   entry point
 hud/core.py            parsing, formatting, settings (no UI, fully tested)
 hud/fetch.py           token + usage request
-hud/win32.py           finding and following the Claude window
-hud/app.py             the overlay, tray menu, hotkeys
+hud/win32.py           moving the window, screen bounds
+hud/app.py             the overlay and tray menu
 ```
 
 ## Not affiliated

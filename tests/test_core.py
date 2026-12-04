@@ -96,28 +96,27 @@ class SettingsValidation(unittest.TestCase):
         for bad in (None, [], "x", 3, True):
             self.assertEqual(validate_settings(bad), Settings())
 
-    def test_clamps_and_types(self):
-        s = validate_settings({"opacity": 5, "scale": 0.1, "refresh_seconds": 1, "dock_offset_right": -50,
-                               "free_x": 99999, "show_weekly": "yes", "locked": 1, "dock": False})
-        self.assertEqual(s.opacity, 1.0)
-        self.assertEqual(s.scale, 0.8)
+    def test_clamps(self):
+        s = validate_settings({"scale": 9, "refresh_seconds": 1, "x": -50, "y": 99999, "dock": True})
+        self.assertEqual(s.scale, 1.8)
         self.assertEqual(s.refresh_seconds, 10)
-        self.assertEqual(s.dock_offset_right, 0)
-        self.assertEqual(s.free_x, 20000)
-        self.assertTrue(s.show_weekly)       # "yes" ignored, default kept
-        self.assertFalse(s.locked)           # 1 is not a bool
-        self.assertFalse(s.dock)
+        self.assertEqual(s.x, -1)
+        self.assertEqual(s.y, 20000)
+        self.assertEqual(validate_settings({"scale": 0.1}).scale, 0.8)
 
     def test_rejects_bool_nan_inf_strings_as_numbers(self):
         for bad in (True, float("nan"), float("inf"), "10", None, [1]):
-            s = validate_settings({"refresh_seconds": bad, "opacity": bad})
-            self.assertEqual(s.refresh_seconds, Settings().refresh_seconds)
-            self.assertEqual(s.opacity, Settings().opacity)
+            s = validate_settings({"refresh_seconds": bad, "scale": bad, "x": bad})
+            self.assertEqual(s, Settings())
 
     def test_int_fields_stay_int(self):
-        s = validate_settings({"refresh_seconds": 12.7, "dock_offset_top": 3.4})
+        s = validate_settings({"refresh_seconds": 12.7, "x": 3.4})
         self.assertEqual(s.refresh_seconds, 13)
-        self.assertIsInstance(s.dock_offset_top, int)
+        self.assertIsInstance(s.x, int)
+
+    def test_old_settings_file_still_loads(self):
+        s = validate_settings({"show_weekly": False, "dock": True, "opacity": 0.3, "scale": 1.25})
+        self.assertEqual(s.scale, 1.25)
 
     def test_round_trip_and_bad_files(self):
         with TemporaryDirectory() as d:
@@ -127,7 +126,7 @@ class SettingsValidation(unittest.TestCase):
             self.assertEqual(load_settings(p), Settings())          # corrupt
             p.write_bytes(b"\xff\xfe\x00")
             self.assertEqual(load_settings(p), Settings())          # bad encoding
-            s = Settings(show_weekly=False, scale=1.5, free_x=40)
+            s = Settings(scale=1.5, x=40, y=60)
             save_settings(p, s)
             self.assertEqual(load_settings(p), s)
             self.assertNotIn("extra", json.loads(p.read_text()))

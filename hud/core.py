@@ -101,30 +101,24 @@ def color_for(p: Optional[float]) -> str:
 
 # ---------------------------------------------------------------- settings
 
+MIN_SCALE = 0.8
+MAX_SCALE = 1.8
+
+
 @dataclass
 class Settings:
-    show_weekly: bool = True
-    dock: bool = True                 # follow the Claude window
-    only_when_active: bool = False    # hide unless Claude is the foreground app
-    locked: bool = False              # click-through, cannot be dragged
-    opacity: float = 0.92             # 0.5 .. 1.0
-    scale: float = 1.0                # 0.8 .. 2.0
+    scale: float = 1.0                # MIN_SCALE .. MAX_SCALE, set by dragging a corner
+    x: int = -1                       # top-left in physical pixels, -1 = not placed yet
+    y: int = -1
     refresh_seconds: int = 30         # 10 .. 300
-    dock_offset_right: int = 150      # gap between pill's right edge and Claude window's right edge (logical px)
-    dock_offset_top: int = 7          # pill top below Claude window's top edge (logical px)
-    free_x: int = -1                  # free position, -1 = not set yet
-    free_y: int = -1
     extra: dict = field(default_factory=dict)
 
 
 _LIMITS = {
-    "opacity": (0.5, 1.0),
-    "scale": (0.8, 2.0),
+    "scale": (MIN_SCALE, MAX_SCALE),
     "refresh_seconds": (10, 300),
-    "dock_offset_right": (0, 3000),
-    "dock_offset_top": (-100, 300),
-    "free_x": (-1, 20000),
-    "free_y": (-1, 20000),
+    "x": (-1, 20000),
+    "y": (-1, 20000),
 }
 
 
@@ -142,9 +136,6 @@ def validate_settings(raw: Any) -> Settings:
     s = Settings()
     if not isinstance(raw, dict):
         return s
-    for key in ("show_weekly", "dock", "only_when_active", "locked"):
-        if isinstance(raw.get(key), bool):
-            setattr(s, key, raw[key])
     for key, (lo, hi) in _LIMITS.items():
         default = getattr(s, key)
         setattr(s, key, _num(raw.get(key), default, lo, hi, isinstance(default, int)))
