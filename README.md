@@ -42,7 +42,7 @@ To have it start when you log in, right-click the tray icon and tick **Start wit
 
 Drag the middle of the pill to move it. Drag any corner to make it bigger or smaller; the opposite corner stays where it is. Size goes from 80% to 180%. Position and size are saved, and the pill never moves on its own.
 
-Hover over it for exact percentages and reset times. Double-click to refresh. Right-click it (or the tray icon) for **Refresh now**, **Reset position and size**, **Start with Windows** and **Quit**.
+Hover over it for exact percentages and reset times. Double-click to refresh right away; it says "Refreshing…" while it checks. Right-click it (or the tray icon) for **Refresh now**, **Reset position and size**, **Start with Windows** and **Quit**.
 
 If the numbers can't be refreshed for a while (offline, or the server asked it to slow down), a small yellow dot appears in the corner. The last numbers stay on screen and the countdown keeps running.
 
@@ -54,7 +54,7 @@ Settings live in `%APPDATA%\ClaudeUsageHUD\settings.json`. If the file is damage
 python -m unittest -v
 ```
 
-There are 35 tests. They cover parsing (missing fields, nulls, NaN, strings where numbers should be), countdown formatting at every boundary, colour thresholds, settings validation, and the credentials file. They also drive the real window: moving, resizing from each corner, the size limits, staying on screen, staying put while data updates, rate-limit backoff, and a damaged cache. The UI tests need a Windows desktop session.
+There are 36 tests. They cover parsing (missing fields, nulls, NaN, strings where numbers should be), countdown formatting at every boundary, colour thresholds, settings validation, and the credentials file. They also drive the real window: moving, resizing from each corner, the size limits, staying on screen, staying put while data updates, rate-limit backoff, and a damaged cache. The UI tests need a Windows desktop session.
 
 ## Layout
 

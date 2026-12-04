@@ -79,6 +79,8 @@ class Hud(QWidget):
         self.rate_hits = 0
         self.action = None      # ("move", ...) or ("resize", ...) while the mouse is held
         self.hover = False
+        self.refreshing = False   # a manual refresh is in flight
+        self.last_manual = 0.0
         self.load_cache()
 
         self.setAttribute(Qt.WA_TranslucentBackground)
@@ -139,6 +141,7 @@ class Hud(QWidget):
             pass
 
     def on_usage(self, usage: Usage):
+        self.refreshing = False
         self.usage, self.error, self.updated_at = usage, None, time.time()
         self.rate_hits = 0
         self.next_poll = time.time() + self.s.refresh_seconds
@@ -147,6 +150,7 @@ class Hud(QWidget):
         self.tray_refresh()
 
     def on_error(self, err: FetchError):
+        self.refreshing = False
         self.error = err
         if err.kind == "rate":
             self.rate_hits += 1
@@ -172,9 +176,15 @@ class Hud(QWidget):
         self.update()
 
     def refresh_now(self):
-        # Respect an active rate-limit backoff; otherwise poll right away.
-        if not (self.error and self.error.kind == "rate"):
-            self.next_poll = 0
+        """Manual refresh (double-click or menu). Works even during a backoff, but at most every 10 s."""
+        now = time.time()
+        if now - self.last_manual < 10:
+            return
+        self.last_manual = now
+        self.refreshing = True
+        self.next_poll = now + self.s.refresh_seconds
+        self.poller.poll()
+        self.update()
 
     # ------------------------------------------------------------ drawing
     def view(self):
@@ -188,6 +198,8 @@ class Hud(QWidget):
         u = self.usage
         secs = seconds_left(u.session.resets_at)
         sub = "No active session" if secs is None else f"Resets in {format_countdown(secs)}"
+        if self.refreshing:
+            sub = "Refreshing…"
         return dict(main=f"{format_percent(u.session.percent)} used", sub=sub,
                     week=format_percent(u.weekly.percent), pct=u.session.percent,
                     week_pct=u.weekly.percent, urgent=secs is not None and secs < 60)

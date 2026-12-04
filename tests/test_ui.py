@@ -107,8 +107,20 @@ class UiTest(unittest.TestCase):
             self.h.on_error(FetchError("r", "rate"))
         self.assertLessEqual(self.h.next_poll - t0, 301)
         self.assertIn("33%", self.texts())
-        self.h.refresh_now()
-        self.assertGreater(self.h.next_poll, t0)
+
+    def test_double_click_refreshes_even_during_backoff(self):
+        calls = []
+        self.h.poller.poll = lambda: calls.append(1)
+        self.h.on_usage(usage(33))
+        self.h.on_error(FetchError("r", "rate"))
+        self.h.mouseDoubleClickEvent(None)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("Refreshing", self.texts())
+        self.h.mouseDoubleClickEvent(None)          # spam is ignored for 10 s
+        self.assertEqual(len(calls), 1)
+        self.h.on_usage(usage(34))
+        self.assertNotIn("Refreshing", self.texts())
+        self.assertIn("34%", self.texts())
 
     def test_move_by_dragging_middle(self):
         l0, t0, _, _ = win32.rect(self.h.hwnd)
