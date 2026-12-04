@@ -318,7 +318,7 @@ class Hud(QWidget):
             return
         now = time.time()
         if self.claude is None or not win32.usable(self.claude) or now - self.claude_checked > 1.5:
-            self.claude = win32.find_claude_window()
+            self.claude = win32.find_claude_window(self.claude)
             self.claude_checked = now
         if self.claude is None:
             self.setVisible(False)
@@ -389,8 +389,13 @@ class Hud(QWidget):
         self.refresh_now()
 
     def wheelEvent(self, e):
+        # Plain scrolling is ignored so scrolling the page underneath can't change anything.
+        mods = e.modifiers()
+        if not mods & Qt.ControlModifier:
+            e.ignore()
+            return
         step = 1 if e.angleDelta().y() > 0 else -1
-        if e.modifiers() & Qt.ControlModifier:
+        if mods & Qt.ShiftModifier:
             self.set_scale(round(self.s.scale + 0.1 * step, 2))
         else:
             self.set_opacity(round(self.s.opacity + 0.05 * step, 2))
@@ -406,7 +411,7 @@ class Hud(QWidget):
             ago = int(time.time() - self.updated_at) if self.updated_at else 0
             text = "\n".join([line("Session (5h)", self.usage.session), line("Weekly", self.usage.weekly),
                               f"Updated {ago}s ago" + (f"  ·  {self.error.args[0]}" if self.error else ""),
-                              "Drag to move · scroll: opacity · Ctrl+scroll: size"])
+                              "Drag to move · Ctrl+scroll: opacity · Ctrl+Shift+scroll: size"])
         QToolTip.showText(pos, text, self)
 
     # ------------------------------------------------------------ actions
@@ -417,7 +422,7 @@ class Hud(QWidget):
         self.sync_menu()
 
     def set_opacity(self, v):
-        self.s.opacity = max(0.3, min(1.0, v))
+        self.s.opacity = max(0.5, min(1.0, v))
         self.setWindowOpacity(self.s.opacity)
         self.changed()
         self.sync_menu()
@@ -431,6 +436,10 @@ class Hud(QWidget):
         setattr(self.s, key, not getattr(self.s, key))
         if key == "locked":
             win32.set_click_through(self.hwnd, self.s.locked)
+            if hasattr(self, "tray"):
+                self.tray.showMessage("Claude usage HUD",
+                                      "Locked. Clicks pass through. Press Ctrl+Alt+L to unlock." if self.s.locked
+                                      else "Unlocked. Drag to move it.", QSystemTrayIcon.Information, 2500)
         if key == "show_weekly":
             self.relayout()
         if key == "dock":
@@ -490,7 +499,7 @@ class Hud(QWidget):
         m.addSeparator()
 
         self.size_group = self.submenu(m, "Size", [(f"{int(v*100)}%", v) for v in (0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0)], self.set_scale)
-        self.op_group = self.submenu(m, "Opacity", [(f"{int(v*100)}%", v) for v in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)], self.set_opacity)
+        self.op_group = self.submenu(m, "Opacity", [(f"{int(v*100)}%", v) for v in (0.6, 0.7, 0.8, 0.9, 1.0)], self.set_opacity)
         self.rate_group = self.submenu(m, "Refresh every", [(f"{v} s", v) for v in (15, 30, 60, 120)], self.set_rate)
         m.addSeparator()
         m.addAction("Refresh now", self.refresh_now)

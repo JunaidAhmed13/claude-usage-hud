@@ -83,26 +83,32 @@ def usable(hwnd) -> bool:
     return bool(hwnd) and user32.IsWindowVisible(hwnd) and not user32.IsIconic(hwnd) and not _cloaked(hwnd)
 
 
-def find_claude_window():
-    """Largest visible, non-minimised top-level window of claude.exe (prefers the foreground one)."""
+def find_claude_window(current=None):
+    """The Claude window to dock to.
+
+    Claude can have several full-size top-level windows stacked on each other.
+    Keep the current one while it is still usable so the HUD doesn't hop
+    between them; otherwise prefer the foreground one, then the topmost.
+    """
     found = []
 
     @ctypes.WINFUNCTYPE(ctypes.c_bool, w.HWND, w.LPARAM)
-    def cb(hwnd, _):
+    def cb(hwnd, _):  # EnumWindows walks top to bottom in z-order
         if usable(hwnd) and _class(hwnd) == TARGET_CLASS and exe_name(hwnd) == TARGET_EXE:
             r = rect(hwnd)
             if r and (r[2] - r[0]) > 300 and (r[3] - r[1]) > 200:
-                found.append((hwnd, (r[2] - r[0]) * (r[3] - r[1])))
+                found.append(hwnd)
         return True
 
     user32.EnumWindows(cb, 0)
     if not found:
         return None
     fg = user32.GetForegroundWindow()
-    for hwnd, _ in found:
-        if hwnd == fg:
-            return hwnd
-    return max(found, key=lambda t: t[1])[0]
+    if fg in found:
+        return fg
+    if current in found:
+        return current
+    return found[0]
 
 
 def claude_is_foreground() -> bool:

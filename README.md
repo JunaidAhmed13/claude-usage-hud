@@ -4,7 +4,7 @@ A small transparent counter for your Claude plan limits, shown the way games sho
 
 ![The overlay in three states](docs/states.png)
 
-- The ring and the big number show how much of the 5-hour session you've used. Green under 60%, amber under 85%, red after that.
+- The ring and the big number show how much of the 5-hour session you've used. Green under 60%, yellow under 85%, red after that.
 - "Resets in 1h 20m" counts down to the next session. In the last minute it switches to seconds and turns red.
 - "Week" on the right is your weekly limit. You can hide it.
 
@@ -43,8 +43,8 @@ To have it start when you log in, right-click the tray icon and tick **Start wit
 | Do this | To |
 |---|---|
 | Drag the pill | Move it. While docked, the spot is saved relative to the Claude window, so it follows the window around. |
-| Scroll on it | Change opacity |
-| Ctrl + scroll | Change size (80% to 200%) |
+| Ctrl + scroll | Change opacity (50% to 100%) |
+| Ctrl + Shift + scroll | Change size (80% to 200%) |
 | Double-click | Refresh now |
 | Hover | See exact percentages and reset times |
 | Right-click, or the tray icon | All the settings below |

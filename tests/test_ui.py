@@ -91,20 +91,32 @@ class UiTest(unittest.TestCase):
             ev = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, dy), Qt.NoButton, mods,
                              Qt.NoScrollPhase, False)
             self.h.wheelEvent(ev)
+        before = (self.h.s.opacity, self.h.s.scale)
         for _ in range(30):
-            wheel(120)
-        self.assertEqual(self.h.s.opacity, 1.0)
-        for _ in range(30):
-            wheel(-120)
-        self.assertEqual(self.h.s.opacity, 0.3)
+            wheel(-120)                        # plain scroll must change nothing
+        self.assertEqual((self.h.s.opacity, self.h.s.scale), before)
         for _ in range(30):
             wheel(120, Qt.ControlModifier)
+        self.assertEqual(self.h.s.opacity, 1.0)
+        for _ in range(30):
+            wheel(-120, Qt.ControlModifier)
+        self.assertEqual(self.h.s.opacity, 0.5)
+        both = Qt.ControlModifier | Qt.ShiftModifier
+        for _ in range(30):
+            wheel(120, both)
         self.assertEqual(self.h.s.scale, 2.0)
         big = self.h.height()
         for _ in range(30):
-            wheel(-120, Qt.ControlModifier)
+            wheel(-120, both)
         self.assertEqual(self.h.s.scale, 0.8)
         self.assertLess(self.h.height(), big)
+
+    def test_claude_window_choice_is_sticky(self):
+        first = win32.find_claude_window()
+        if first is None:
+            self.skipTest("Claude desktop window not open")
+        for _ in range(50):
+            self.assertEqual(win32.find_claude_window(first), first)
 
     def test_lock_sets_click_through(self):
         self.h.toggle("locked")

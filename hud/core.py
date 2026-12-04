@@ -10,8 +10,8 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-GREEN = "#5DCAA5"
-AMBER = "#EF9F27"
+GREEN = "#4CC66A"
+AMBER = "#F2C531"
 RED = "#E8615F"
 
 
@@ -107,7 +107,7 @@ class Settings:
     dock: bool = True                 # follow the Claude window
     only_when_active: bool = False    # hide unless Claude is the foreground app
     locked: bool = False              # click-through, cannot be dragged
-    opacity: float = 0.92             # 0.3 .. 1.0
+    opacity: float = 0.92             # 0.5 .. 1.0
     scale: float = 1.0                # 0.8 .. 2.0
     refresh_seconds: int = 30         # 10 .. 300
     dock_offset_right: int = 150      # gap between pill's right edge and Claude window's right edge (logical px)
@@ -118,7 +118,7 @@ class Settings:
 
 
 _LIMITS = {
-    "opacity": (0.3, 1.0),
+    "opacity": (0.5, 1.0),
     "scale": (0.8, 2.0),
     "refresh_seconds": (10, 300),
     "dock_offset_right": (0, 3000),
