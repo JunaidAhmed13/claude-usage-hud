@@ -4,15 +4,9 @@ A small transparent counter for your Claude plan limits, shown the way games sho
 
 ![The overlay in three states](docs/states.png)
 
-```
-W 61%  ·  31%  ·  1:20
-```
-
-- `W 61%` is the weekly limit. You can hide it.
-- `31%` is the 5-hour session. Green under 60%, amber under 85%, red after that.
-- `1:20` is the time until the session resets. It shows `h:mm`, then counts in seconds (`37s`) during the last minute.
-
-The thin bar under the numbers fills with the session percentage.
+- The ring and the big number show how much of the 5-hour session you've used. Green under 60%, amber under 85%, red after that.
+- "Resets in 1h 20m" counts down to the next session. In the last minute it switches to seconds and turns red.
+- "Week" on the right is your weekly limit. You can hide it.
 
 ## Where the numbers come from
 
@@ -37,6 +31,10 @@ pythonw claude_usage_hud.pyw
 ```
 
 Or double-click `start.bat`. A ring icon shows up in the tray, and the pill appears on the Claude window.
+
+To close it, right-click the tray icon (or the pill) and pick **Quit**, or double-click `stop.bat`. `Ctrl+Alt+H` only hides it; Quit stops it.
+
+It uses about 35 MB of its own memory and close to no CPU.
 
 To have it start when you log in, right-click the tray icon and tick **Start with Windows**.
 

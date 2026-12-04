@@ -19,9 +19,10 @@ from hud.core import Settings, Usage, Window
 app = QApplication(sys.argv)
 now = datetime.now(timezone.utc)
 states = [
-    (Settings(dock=False, scale=2), Usage(Window(31, now + timedelta(seconds=4800)), Window(61, now)), True),
-    (Settings(dock=False, scale=2), Usage(Window(72, now + timedelta(seconds=1500)), Window(80, now)), True),
-    (Settings(dock=False, scale=2, show_weekly=False), Usage(Window(91, now + timedelta(seconds=37)), Window(95, now)), True),
+    (Settings(dock=False, scale=1.5), Usage(Window(31, now + timedelta(seconds=4800)), Window(61, now)), True),
+    (Settings(dock=False, scale=1.5), Usage(Window(72, now + timedelta(seconds=1500)), Window(80, now)), True),
+    (Settings(dock=False, scale=1.5, show_weekly=False), Usage(Window(91, now + timedelta(seconds=37)), Window(95, now)), True),
+    (Settings(dock=False, scale=1.5), Usage(Window(8, now + timedelta(seconds=17000)), Window(94, now)), True),
 ]
 shots = []
 for s, u, _ in states:

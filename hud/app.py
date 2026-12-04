@@ -29,12 +29,14 @@ WM_HOTKEY = 0x0312
 MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x1, 0x2, 0x4000
 HK_LOCK, HK_WEEKLY, HK_HIDE = 1, 2, 3
 
-TEXT = QColor(236, 236, 232)
-MUTED = QColor(150, 150, 144)
+TEXT = QColor(240, 240, 236)
+MUTED = QColor(168, 168, 162)
+RED_TEXT = "#F08A88"
+DIVIDER = QColor(255, 255, 255, 30)
 SEP = QColor(95, 94, 90)
-BG = QColor(20, 20, 19, 200)
+BG = QColor(24, 24, 23, 215)
 BORDER = QColor(255, 255, 255, 22)
-TRACK = QColor(255, 255, 255, 26)
+TRACK = QColor(255, 255, 255, 36)
 
 
 class Poller(QObject):
@@ -108,11 +110,14 @@ class Hud(QWidget):
         self.save_timer.start()
 
     def apply_style(self):
-        self.font_main = QFont(["Cascadia Mono", "Cascadia Code", "Consolas"])
-        self.font_main.setPixelSize(round(12 * self.s.scale))
-        self.font_main.setStyleHint(QFont.Monospace)
-        self.font_bold = QFont(self.font_main)
-        self.font_bold.setWeight(QFont.DemiBold)
+        families = ["Segoe UI Variable Text", "Segoe UI"]
+        self.font_main = QFont(families)
+        self.font_main.setPixelSize(round(14 * self.s.scale))
+        self.font_main.setWeight(QFont.DemiBold)
+        self.font_sub = QFont(families)
+        self.font_sub.setPixelSize(round(12 * self.s.scale))
+        for f in (self.font_main, self.font_sub):
+            f.setFeature(QFont.Tag("tnum"), 1)  # equal-width digits, so numbers don't wobble
         self.setWindowOpacity(self.s.opacity)
         self.relayout()
 
@@ -172,44 +177,54 @@ class Hud(QWidget):
         self.update()
 
     # ------------------------------------------------------------ layout
-    def segments(self):
-        """[(text, colour, bold)] for the current state."""
+    def view(self):
+        """What to draw: {main, sub, week, pct, week_pct, urgent}."""
         if self.usage is None:
-            msg = "loading…" if self.error is None else (
-                "sign in" if self.error.kind == "login" else "offline" if self.error.kind == "offline"
-                else "waiting…" if self.error.kind == "rate" else "no data")
-            return [(msg, MUTED, False)]
+            if self.error is None:
+                return dict(main="Loading", sub="Fetching usage", week=None, pct=None, week_pct=None, urgent=False)
+            main, sub = {"login": ("Sign in", "Open Claude Code"), "offline": ("Offline", "Retrying soon"),
+                         "rate": ("Waiting", "Server asked to slow down")}.get(self.error.kind, ("No data", "Retrying soon"))
+            return dict(main=main, sub=sub, week=None, pct=None, week_pct=None, urgent=False)
         u = self.usage
-        segs = []
-        if self.s.show_weekly:
-            segs += [("W ", MUTED, False), (format_percent(u.weekly.percent), MUTED, False), ("  ·  ", SEP, False)]
-        segs += [(format_percent(u.session.percent), QColor(color_for(u.session.percent)), True), ("  ·  ", SEP, False)]
         secs = seconds_left(u.session.resets_at)
-        segs.append((format_countdown(secs), QColor(color_for(95)) if secs is not None and secs < 60 else TEXT, True))
-        return segs
+        sub = "No active session" if secs is None else f"Resets in {format_countdown(secs)}"
+        return dict(main=f"{format_percent(u.session.percent)} used", sub=sub,
+                    week=format_percent(u.weekly.percent) if self.s.show_weekly else None,
+                    pct=u.session.percent, week_pct=u.weekly.percent,
+                    urgent=secs is not None and secs < 60)
+
+    def segments(self):
+        """Plain text of the pill, left to right (used by tests and the tray)."""
+        v = self.view()
+        return [t for t in (v["main"], v["sub"], ("Week " + v["week"]) if v["week"] else None) if t]
 
     def relayout(self):
         k = self.s.scale
-        self.pad_x, self.pad_y = 10 * k, 4 * k
-        fm = QFontMetricsF(self.font_bold)
+        self.pad = 12 * k
+        self.ring = 30 * k
+        self.gap = 10 * k
+        main = QFontMetricsF(self.font_main)
+        sub = QFontMetricsF(self.font_sub)
         # Reserve room for the widest values so the pill never jitters.
-        if self.usage is None:
-            width = QFontMetricsF(self.font_main).horizontalAdvance(self.segments()[0][0])
-        else:
-            width = fm.horizontalAdvance("100%  ·  0:00")
-            if self.s.show_weekly:
-                width += QFontMetricsF(self.font_main).horizontalAdvance("W 100%  ·  ")
-        h = fm.height() + 2 * self.pad_y + 2.5 * k
-        self.setFixedSize(int(width + 2 * self.pad_x + 2), int(h + 1))
+        text_w = max(main.horizontalAdvance("100% used"), sub.horizontalAdvance("Resets in 4h 59m"),
+                     sub.horizontalAdvance("Server asked to slow down") if self.usage is None else 0)
+        self.text_w = text_w
+        self.week_w = 0
+        if self.s.show_weekly and self.usage is not None:
+            self.week_w = max(sub.horizontalAdvance("Week"), main.horizontalAdvance("100%")) + 2 * self.gap + 1
+        width = self.pad + self.ring + self.gap + text_w + self.week_w + self.pad
+        height = max(self.ring, main.height() + sub.height() + 1 * k) + 2 * 8 * k
+        self.setFixedSize(int(width + 1), int(height + 1))
         self.update()
 
     def paintEvent(self, _):
         k = self.s.scale
+        v = self.view()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.TextAntialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        radius = 7 * k
+        radius = 10 * k
         path = QPainterPath()
         path.addRoundedRect(r, radius, radius)
         p.fillPath(path, BG)
@@ -217,33 +232,50 @@ class Hud(QWidget):
         p.drawPath(path)
 
         dim = self.usage is not None and self.stale()
-        x = r.left() + self.pad_x
-        fmb = QFontMetricsF(self.font_bold)
-        baseline = r.top() + (r.height() - 1.5 * k - fmb.height()) / 2 + fmb.ascent()
-        segs = self.segments()
-        for i, (text, color, bold) in enumerate(segs):
-            f = self.font_bold if bold else self.font_main
-            p.setFont(f)
-            c = QColor(color)
-            if dim:
-                c.setAlpha(110)
-            p.setPen(c)
-            p.drawText(QPointF(x, baseline), text)
-            x += QFontMetricsF(f).horizontalAdvance(text)
 
-        # Thin session bar along the bottom edge.
-        if self.usage and self.usage.session.percent is not None:
-            inset = radius * 0.9
-            bar = QRectF(r.left() + inset, r.bottom() - 2.4 * k, r.width() - 2 * inset, 1.3 * k)
-            p.setPen(Qt.NoPen)
-            p.setBrush(TRACK)
-            p.drawRoundedRect(bar, 1, 1)
-            fill = QRectF(bar)
-            fill.setWidth(bar.width() * self.usage.session.percent / 100)
-            c = QColor(color_for(self.usage.session.percent))
-            c.setAlpha(110 if dim else 230)
-            p.setBrush(c)
-            p.drawRoundedRect(fill, 1, 1)
+        def col(c, a=255):
+            c = QColor(c)
+            c.setAlpha(min(a, 120) if dim else a)
+            return c
+
+        # Ring
+        cy = r.center().y()
+        ring = QRectF(r.left() + self.pad, cy - self.ring / 2, self.ring, self.ring)
+        w_ = 3.2 * k
+        ring_in = ring.adjusted(w_ / 2, w_ / 2, -w_ / 2, -w_ / 2)
+        p.setPen(QPen(TRACK, w_))
+        p.drawEllipse(ring_in)
+        if v["pct"] is not None and v["pct"] > 0:
+            pen = QPen(col(color_for(v["pct"])), w_)
+            pen.setCapStyle(Qt.RoundCap)
+            p.setPen(pen)
+            p.drawArc(ring_in, 90 * 16, -int(360 * 16 * v["pct"] / 100))
+
+        # Session text
+        main = QFontMetricsF(self.font_main)
+        sub = QFontMetricsF(self.font_sub)
+        x = ring.right() + self.gap
+        block = main.height() + sub.height() + 1 * k
+        top = cy - block / 2
+        p.setFont(self.font_main)
+        p.setPen(col(TEXT))
+        p.drawText(QPointF(x, top + main.ascent()), v["main"])
+        p.setFont(self.font_sub)
+        p.setPen(col(QColor(RED_TEXT) if v["urgent"] else MUTED))
+        p.drawText(QPointF(x, top + main.height() + 1 * k + sub.ascent()), v["sub"])
+
+        # Weekly column
+        if v["week"] and self.week_w:
+            dx = x + self.text_w + self.gap
+            p.setPen(QPen(DIVIDER, 1))
+            p.drawLine(QPointF(dx, r.top() + 9 * k), QPointF(dx, r.bottom() - 9 * k))
+            wx = dx + self.gap
+            p.setFont(self.font_sub)
+            p.setPen(col(MUTED))
+            p.drawText(QPointF(wx, top + sub.ascent()), "Week")
+            p.setFont(self.font_main)
+            p.setPen(col(color_for(v["week_pct"]) if (v["week_pct"] or 0) >= 60 else TEXT))
+            p.drawText(QPointF(wx, top + sub.height() + 1 * k + main.ascent()), v["week"])
         p.end()
 
     # ------------------------------------------------------------ position

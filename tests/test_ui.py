@@ -44,19 +44,18 @@ class UiTest(unittest.TestCase):
         APP.processEvents()
 
     def texts(self):
-        return "".join(t for t, _, _ in self.h.segments())
+        return " | ".join(self.h.segments())
 
     def test_layout_text(self):
         self.h.on_usage(usage(27.8, 4800, 92.6))
-        self.assertEqual(self.texts(), "W 93%  ·  28%  ·  1:20")
+        self.assertEqual(self.texts(), "28% used | Resets in 1h 20m | Week 93%")
         self.h.toggle("show_weekly")
-        self.assertEqual(self.texts(), "28%  ·  1:20")
+        self.assertEqual(self.texts(), "28% used | Resets in 1h 20m")
 
     def test_last_minute_seconds_red(self):
         self.h.on_usage(usage(50, 42))
-        segs = self.h.segments()
-        self.assertEqual(segs[-1][0], "42s")
-        self.assertNotEqual(segs[-1][1].name(), hudapp.TEXT.name())
+        self.assertEqual(self.h.segments()[1], "Resets in 42s")
+        self.assertTrue(self.h.view()["urgent"])
 
     def test_weekly_toggle_resizes_and_keeps_width_stable(self):
         self.h.on_usage(usage(5, 30000))
@@ -68,7 +67,7 @@ class UiTest(unittest.TestCase):
 
     def test_error_states(self):
         self.h.usage = None
-        for kind, word in (("login", "sign in"), ("offline", "offline"), ("rate", "waiting"), ("server", "no data")):
+        for kind, word in (("login", "Sign in"), ("offline", "Offline"), ("rate", "Waiting"), ("server", "No data")):
             self.h.on_error(FetchError("x", kind))
             self.assertIn(word, self.texts())
 
@@ -171,8 +170,8 @@ class UiTest(unittest.TestCase):
             self.h.mouseMoveEvent(ev(QMouseEvent.MouseMove, Qt.LeftButton))
             self.h.mouseReleaseEvent(ev(QMouseEvent.MouseButtonRelease, Qt.LeftButton))
         dpr = self.h.devicePixelRatioF()
-        self.assertAlmostEqual(self.h.s.dock_offset_right, 150 + round(100 / dpr), delta=1)
-        self.assertAlmostEqual(self.h.s.dock_offset_top, 17 + round(4 / dpr), delta=1)
+        self.assertAlmostEqual(self.h.s.dock_offset_right, Settings().dock_offset_right + round(100 / dpr), delta=1)
+        self.assertAlmostEqual(self.h.s.dock_offset_top, Settings().dock_offset_top + round(4 / dpr), delta=1)
         self.h.on_follow()  # following again must keep the dragged spot
         l1, t1, _, _ = win32.rect(self.h.hwnd)
         self.assertAlmostEqual(l1, l0 - 100, delta=2)

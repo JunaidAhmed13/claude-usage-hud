@@ -72,15 +72,17 @@ def seconds_left(resets_at: Optional[datetime], now: Optional[datetime] = None) 
 
 
 def format_countdown(secs: Optional[int]) -> str:
-    """1:20 for an hour or more, 0:45 under an hour, 37s in the last minute."""
+    """2h 13m for an hour or more, 45m under an hour, 37s in the last minute."""
     if secs is None:
-        return "–:––"
+        return "–"
     secs = max(0, int(secs))
     if secs < 60:
         return f"{secs}s"
-    # Round minutes up so "0:01" never shows while 119 s remain.
+    # Round minutes up so "0m" never shows while time is left.
     mins = math.ceil(secs / 60)
-    return f"{mins // 60}:{mins % 60:02d}"
+    if mins < 60:
+        return f"{mins}m"
+    return f"{mins // 60}h {mins % 60:02d}m"
 
 
 def format_percent(p: Optional[float]) -> str:
@@ -109,7 +111,7 @@ class Settings:
     scale: float = 1.0                # 0.8 .. 2.0
     refresh_seconds: int = 30         # 10 .. 300
     dock_offset_right: int = 150      # gap between pill's right edge and Claude window's right edge (logical px)
-    dock_offset_top: int = 17         # pill top below Claude window's top edge (logical px)
+    dock_offset_top: int = 7          # pill top below Claude window's top edge (logical px)
     free_x: int = -1                  # free position, -1 = not set yet
     free_y: int = -1
     extra: dict = field(default_factory=dict)

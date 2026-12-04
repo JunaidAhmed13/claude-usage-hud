@@ -57,15 +57,15 @@ class ParseUsage(unittest.TestCase):
 
 class Countdown(unittest.TestCase):
     def test_formats(self):
-        cases = {None: "–:––", -5: "0s", 0: "0s", 1: "1s", 59: "59s", 60: "0:01", 61: "0:02",
-                 119: "0:02", 120: "0:02", 3599: "1:00", 3600: "1:00", 4800: "1:20", 4801: "1:21",
-                 18000: "5:00", 36000: "10:00"}
+        cases = {None: "–", -5: "0s", 0: "0s", 1: "1s", 59: "59s", 60: "1m", 61: "2m",
+                 119: "2m", 120: "2m", 3540: "59m", 3541: "1h 00m", 3600: "1h 00m", 4800: "1h 20m",
+                 4801: "1h 21m", 18000: "5h 00m", 36000: "10h 00m"}
         for secs, want in cases.items():
             self.assertEqual(format_countdown(secs), want, secs)
 
     def test_never_shows_zero_minutes_above_a_minute(self):
         for s in range(60, 7200):
-            self.assertNotEqual(format_countdown(s), "0:00", s)
+            self.assertNotEqual(format_countdown(s), "0m", s)
 
     def test_seconds_left(self):
         now = datetime(2026, 1, 1, tzinfo=timezone.utc)
